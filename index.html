@@ -1,1 +1,106 @@
 
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Rally Cockpit Pro</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101713;color:white;font-family:Arial;text-align:center}
+h2{font-size:20px}
+canvas{width:100%;max-width:700px;display:block;margin:auto;background:#334b39}
+.stats{display:flex;justify-content:space-around;padding:12px;font-weight:bold}
+.controls{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:10px;max-width:700px;margin:auto}
+button{background:#34483a;color:white;border:1px solid #718477;border-radius:10px;padding:17px 3px;font-weight:bold;font-size:14px;touch-action:none}
+#start{background:#a75c24}
+</style>
+</head>
+<body>
+<h2>RALLY COCKPIT PRO</h2>
+<div class="stats"><span id="speed">0 KM/H</span><span id="gear">N</span><span id="time">00:00</span></div>
+<canvas id="game" width="800" height="500"></canvas>
+<div class="stats"><span id="rpm">RPM 900</span><span id="grip">GRIP GOOD</span></div>
+<div class="controls">
+<button id="left">◀ LEFT</button>
+<button id="right">RIGHT ▶</button>
+<button id="brake">BRAKE</button>
+<button id="gas">GAS</button>
+</div>
+<button id="start">START STAGE</button>
+<button id="reset">RESTART</button>
+<script>
+const c=document.getElementById("game"),ctx=c.getContext("2d");
+let speed=0,steer=0,gas=false,brake=false,playing=false,seconds=0,last=0,road=0,damage=0;
+function draw(){
+ctx.clearRect(0,0,800,500);
+let sky=ctx.createLinearGradient(0,0,0,300);
+sky.addColorStop(0,"#54788a");sky.addColorStop(1,"#b6b99b");
+ctx.fillStyle=sky;ctx.fillRect(0,0,800,500);
+ctx.fillStyle="#263d2c";ctx.fillRect(0,240,800,260);
+for(let i=0;i<24;i++){
+let y=250+i*12,s=12+i*2;
+ctx.fillStyle="#193c29";
+ctx.beginPath();ctx.moveTo(i%2?70:730,y-s*2);ctx.lineTo((i%2?70:730)-s,y+s);ctx.lineTo((i%2?70:730)+s,y+s);ctx.fill();
+}
+ctx.fillStyle="#77736a";
+ctx.beginPath();
+ctx.moveTo(370+Math.sin(road*.001)*100,250);
+ctx.lineTo(430+Math.sin(road*.001)*100,250);
+ctx.lineTo(760,500);ctx.lineTo(40,500);ctx.fill();
+ctx.strokeStyle="#ddd0a9";ctx.lineWidth=5;ctx.setLineDash([25,20]);
+ctx.beginPath();ctx.moveTo(400+Math.sin(road*.001)*100,250);ctx.lineTo(400,500);ctx.stroke();ctx.setLineDash([]);
+ctx.fillStyle="#090d0d";
+ctx.beginPath();ctx.moveTo(0,500);ctx.lineTo(130,350);ctx.lineTo(670,350);ctx.lineTo(800,500);ctx.fill();
+ctx.fillStyle="#263237";ctx.fillRect(190,365,420,135);
+ctx.fillStyle="#090d10";ctx.fillRect(310,380,180,80);
+ctx.fillStyle="#b9e8a7";ctx.font="bold 35px monospace";
+ctx.fillText(Math.round(speed),365,430);
+ctx.font="14px monospace";ctx.fillText("KM/H",380,450);
+ctx.strokeStyle="#080a0b";ctx.lineWidth=25;
+ctx.beginPath();ctx.arc(400,510,125,Math.PI,Math.PI*2);ctx.stroke();
+ctx.fillStyle="#222b2e";ctx.fillRect(0,470,800,30);
+if(!playing){
+ctx.fillStyle="rgba(0,0,0,.5)";ctx.fillRect(0,0,800,500);
+ctx.fillStyle="white";ctx.font="bold 30px Arial";ctx.textAlign="center";
+ctx.fillText("RALLY STAGE",400,220);ctx.font="18px Arial";
+ctx.fillText("PRESS START",400,255);ctx.textAlign="left";
+}
+}
+function update(t){
+if(!playing)return;
+let dt=Math.min((t-last)/1000,.04);last=t;
+speed=Math.max(0,Math.min(190,speed+(gas?85:0)-(brake?180:22))*dt+speed);
+road+=speed*dt;
+seconds+=dt;
+document.getElementById("speed").textContent=Math.round(speed)+" KM/H";
+document.getElementById("gear").textContent=speed<3?"N":"GEAR "+Math.min(6,Math.floor(speed/32)+1);
+document.getElementById("rpm").textContent="RPM "+Math.round(900+speed*45);
+document.getElementById("time").textContent="00:"+String(Math.floor(seconds)).padStart(2,"0");
+document.getElementById("grip").textContent=Math.abs(steer)>.8?"GRIP LOW":"GRIP GOOD";
+draw();requestAnimationFrame(update);
+}
+function hold(id,fn){
+let b=document.getElementById(id);
+b.addEventListener("pointerdown",e=>{e.preventDefault();fn(true)});
+["pointerup","pointercancel","pointerleave"].forEach(x=>b.addEventListener(x,()=>fn(false)));
+}
+hold("gas",v=>gas=v);
+hold("brake",v=>brake=v);
+hold("left",v=>steer=v?-1:0);
+hold("right",v=>steer=v?1:0);
+document.getElementById("start").onclick=()=>{
+if(playing)return;
+playing=true;last=performance.now();requestAnimationFrame(update);
+};
+document.getElementById("reset").onclick=()=>{
+playing=false;speed=0;seconds=0;road=0;gas=false;brake=false;steer=0;draw();
+document.getElementById("speed").textContent="0 KM/H";
+document.getElementById("gear").textContent="N";
+document.getElementById("time").textContent="00:00";
+};
+draw();
+</script>
+</body>
+</html>
+
